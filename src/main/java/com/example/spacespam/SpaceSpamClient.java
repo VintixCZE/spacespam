@@ -2,18 +2,21 @@ package com.example.spacespam;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.util.InputUtil;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import org.lwjgl.glfw.GLFW;
 
 /**
- * While the jump key is physically held, press and release it on alternating
- * game ticks. The game reads input once per tick, so this gives it a fresh
- * press every 2 ticks (the fastest rising edge it can see) instead of one
- * long held input.
+ * While Space is physically held, press and release the jump key on
+ * alternating game ticks. The game reads input once per tick, so this gives it
+ * a fresh press every 2 ticks (the fastest rising edge it can see) instead of
+ * one long held input.
  *
  * Runs at the START of every client tick, before the player reads input, so
  * OS key-repeat events that arrive between ticks get overwritten.
+ *
+ * Uses only GLFW for the physical key check, so it does not depend on
+ * Minecraft's InputUtil/InputConstants signatures (which change between versions).
  */
 public class SpaceSpamClient implements ClientModInitializer {
     private boolean pressPhase = false;
@@ -24,28 +27,24 @@ public class SpaceSpamClient implements ClientModInitializer {
         ClientTickEvents.START_CLIENT_TICK.register(this::onTick);
     }
 
-    private void onTick(MinecraftClient mc) {
-        if (mc.player == null || mc.getWindow() == null) {
+    private void onTick(Minecraft mc) {
+        if (mc.player == null) {
             reset();
             return;
         }
 
-        KeyBinding jump = mc.options.jumpKey;
-        InputUtil.Key key = InputUtil.fromTranslationKey(jump.getBoundKeyTranslationKey());
-        boolean held = key.getCategory() == InputUtil.Type.KEYSYM
-                && InputUtil.isKeyPressed(mc.getWindow().getHandle(), key.getCode());
+        long window = GLFW.glfwGetCurrentContext();
+        boolean held = window != 0L
+                && GLFW.glfwGetKey(window, GLFW.GLFW_KEY_SPACE) == GLFW.GLFW_PRESS;
+        KeyMapping jump = mc.options.keyJump;
 
-        if (held && mc.currentScreen == null) {
+        if (held && mc.screen == null) {
             spamming = true;
             pressPhase = !pressPhase;
-            KeyBinding.setKeyPressed(key, pressPhase);
-            if (pressPhase) {
-                KeyBinding.onKeyPressed(key); // counts as a new press for wasPressed() users
-            }
+            jump.setDown(pressPhase);
         } else if (spamming) {
             reset();
-            // Hand control back: if still held with a screen open, normal input resumes.
-            KeyBinding.setKeyPressed(key, held && mc.currentScreen == null);
+            jump.setDown(held && mc.screen == null);
         }
     }
 

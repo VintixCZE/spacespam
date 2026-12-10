@@ -3,7 +3,7 @@
   "id": "spacespam",
   "version": "${version}",
   "name": "Space Spam",
-  "description": "While the spacebar is held, re-presses jump every 30 ms instead of one single held input.",
+  "description": "While the jump key is held, re-presses it every other game tick instead of one single held input.",
   "authors": ["you"],
   "license": "MIT",
   "environment": "client",
@@ -11,8 +11,8 @@
     "client": ["com.example.spacespam.SpaceSpamClient"]
   },
   "depends": {
-    "fabricloader": ">=0.16.0",
-    "minecraft": "~1.21.4",
+    "fabricloader": ">=0.19.0",
+    "minecraft": "~1.21.11",
     "java": ">=21",
     "fabric-api": "*"
   }
